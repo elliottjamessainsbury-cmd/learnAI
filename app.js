@@ -1,6 +1,7 @@
 const app = document.querySelector('#app');
 const status = document.querySelector('#status');
 const selectionKey = 'workflow-hub-choices';
+const openedKey = 'workflow-hub-opened';
 const icons = {
   spark: '<path d="M12 2c0 6-4 10-10 10 6 0 10 4 10 10 0-6 4-10 10-10-6 0-10-4-10-10Z"/>',
   message: '<path d="M20 15a2 2 0 0 1-2 2H9l-5 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2zM8 8h8m-8 4h5"/>',
@@ -15,23 +16,37 @@ function icon(name) {
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[name] + '</svg>';
 }
 
-function loadChoices() {
+function loadIds(key) {
   try {
-    const stored = JSON.parse(sessionStorage.getItem(selectionKey));
+    const stored = JSON.parse(sessionStorage.getItem(key));
     return Array.isArray(stored) ? lessons.filter(lesson => stored.includes(lesson.id)).map(lesson => lesson.id) : [];
   } catch {
     return [];
   }
 }
 
-const choices = new Set(loadChoices());
+function saveIds(key, ids) {
+  try {
+    sessionStorage.setItem(key, JSON.stringify([...ids]));
+  } catch {
+    // Navigation still retains the values in memory when storage is unavailable.
+  }
+}
+
+const choices = new Set(loadIds(selectionKey));
+const opened = new Set(loadIds(openedKey));
 
 function saveChoices() {
-  try {
-    sessionStorage.setItem(selectionKey, JSON.stringify([...choices]));
-  } catch {
-    // Navigation still retains choices in memory when storage is unavailable.
-  }
+  saveIds(selectionKey, choices);
+}
+
+// Test questions that cover at least one of the learner's chosen topics.
+function chosenQuestions() {
+  return testQuestions.filter(question => question.lessons.some(id => choices.has(id)));
+}
+
+function hasPractised() {
+  return [...opened].some(id => choices.has(id));
 }
 
 function progress(current) {
@@ -106,7 +121,8 @@ function review(lesson) {
     return `<div class="sample"><h3>Sample output</h3><p class="preserve">${lesson.output}</p></div>
       <div class="review"><h3>Before you use it</h3><p>${lesson.check}</p></div>`;
   }
-  return `<form id="review" class="review">
+  return `<div class="sample"><h3>Sample AI draft</h3><p>${lesson.draft.join(' ')}</p></div>
+    <form id="review" class="review">
     <fieldset><legend>${lesson.check}</legend>
       <p class="muted">Select a sentence from the sample draft.</p>
       ${lesson.draft.map((sentence, index) => `<label class="answer">
@@ -119,11 +135,13 @@ function review(lesson) {
 }
 
 function lessonPage(lesson) {
-  const example = `<p>${lesson.scenario}</p>
+  const example = `${lesson.illustration ? `<img class="lesson-illustration" src="${lesson.illustration}" width="640" height="300" alt="">` : ''}
+    <p>${lesson.scenario}</p>
     ${lesson.guestMessage ? `<div class="guest-message"><span class="glyph">${icon('message')}</span>
       <div><h3>Message from Alex</h3><p>${lesson.guestMessage}</p></div></div>` : ''}
     <h3>Facts you can rely on</h3><ul>${lesson.facts.map(fact => `<li>${fact}</li>`).join('')}</ul>`;
-  const prompt = `<div class="sample"><div class="sample-header"><h3>Example prompt</h3>
+  const weak = lesson.weakPrompt ? `<div class="weak-prompt"><h3>Instead of</h3><p>“${lesson.weakPrompt}”</p></div>` : '';
+  const prompt = `${weak}<div class="sample"><div class="sample-header"><h3>Example prompt</h3>
     <button id="copy" class="button secondary" type="button">${icon('copy')} <span>Copy prompt</span></button></div>
     <p id="prompt-text">${lesson.prompt}</p></div><h3>Make it yours</h3><p>${lesson.adapt}</p>`;
   return `${progress(3)}<div class="reading">
@@ -158,11 +176,12 @@ function setupTips() {
   }
 }
 
-function testPage() {
-  return `${heading(4, 'Test your skills', 'Use what you practised to answer three quick questions.')}
+function testPage(questions) {
+  const count = questions.length === 1 ? 'one quick question' : `${questions.length} quick questions`;
+  return `${heading(4, 'Test your skills', `Use what you practised to answer ${count} on the topics you chose.`)}
     <div class="reading">
       <form id="skills-test">
-        <div class="test-questions">${testQuestions.map((question, index) => `
+        <div class="test-questions">${questions.map((question, index) => `
           <div class="test-card">
             <fieldset>
               <legend>${index + 1}. ${question.prompt}</legend>
@@ -182,7 +201,7 @@ function testPage() {
     </div>`;
 }
 
-function setupTest() {
+function setupTest(questions) {
   const form = document.querySelector('#skills-test');
   const result = form.querySelector('#test-result');
   const submit = form.querySelector('[type="submit"]');
@@ -194,7 +213,7 @@ function setupTest() {
     event.preventDefault();
     const answers = new FormData(form);
     let score = 0;
-    testQuestions.forEach((question, index) => {
+    questions.forEach((question, index) => {
       const correct = Number(answers.get(`question-${index}`)) === question.correct;
       if (correct) score += 1;
       feedback[index].textContent = `${correct ? 'Correct.' : 'Review this one.'} ${question.explanation}`;
@@ -202,8 +221,8 @@ function setupTest() {
       feedback[index].hidden = false;
       groups[index].disabled = true;
     });
-    result.textContent = `You got ${score} out of ${testQuestions.length} correct.`;
-    result.classList.toggle('correct', score === testQuestions.length);
+    result.textContent = `You got ${score} out of ${questions.length} correct.`;
+    result.classList.toggle('correct', score === questions.length);
     result.hidden = false;
     submit.hidden = true;
     retry.hidden = false;
@@ -239,12 +258,18 @@ function setupPicker(form) {
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
-    if (choices.size) location.hash = 'lessons';
+    if (!choices.size) return;
+    // Setting the hash it already has fires no hashchange, e.g. after a fresh load on #lessons.
+    if (location.hash === '#lessons') render(true);
+    else location.hash = 'lessons';
   });
 }
 
+let copyReset;
+
 async function copyPrompt(lesson, button) {
   const label = button.querySelector('span');
+  clearTimeout(copyReset);
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(lesson.prompt);
@@ -263,6 +288,7 @@ async function copyPrompt(lesson, button) {
     }
     label.textContent = 'Copied';
     status.textContent = 'Prompt copied to clipboard.';
+    copyReset = setTimeout(() => { label.textContent = 'Copy prompt'; }, 2000);
   } catch {
     const range = document.createRange();
     range.selectNodeContents(document.querySelector('#prompt-text'));
@@ -275,6 +301,8 @@ async function copyPrompt(lesson, button) {
 }
 
 function setupLesson(lesson) {
+  opened.add(lesson.id);
+  saveIds(openedKey, opened);
   const copy = document.querySelector('#copy');
   copy.addEventListener('click', () => copyPrompt(lesson, copy));
   const form = document.querySelector('#review');
@@ -291,14 +319,19 @@ function setupLesson(lesson) {
     if (answer === null) return;
     const correct = Number(answer) === lesson.unsupported;
     feedback.innerHTML = correct
-      ? `<div class="feedback correct"><h3>That’s the sentence to revise</h3><p>Noon is still unconfirmed.</p>
+      ? `<div class="feedback correct"><h3>That’s the sentence to revise</h3><p>${lesson.correctFeedback}</p>
           <h3>Revised reply</h3><p>${lesson.revised}</p></div>`
-      : '<div class="feedback"><h3>Try again</h3><p>Look for the sentence that commits to an arrival time before you’ve checked with the cleaner.</p></div>';
+      : `<div class="feedback"><h3>Try again</h3><p>${lesson.retryHint}</p></div>`;
   });
 }
 
 function render(focus = false) {
-  const hash = location.hash.slice(1);
+  let hash = location.hash.slice(1);
+  // The test covers what the learner practised, so send them to a lesson first.
+  if (hash === 'test' && choices.size && !hasPractised()) {
+    history.replaceState(null, '', '#lessons');
+    hash = 'lessons';
+  }
   const lesson = lessons.find(item => hash === 'lesson/' + item.id && choices.has(item.id));
   status.textContent = '';
   if (lesson) {
@@ -307,8 +340,9 @@ function render(focus = false) {
   } else if (hash === 'lessons' && choices.size) {
     app.innerHTML = selectedLessons();
   } else if (hash === 'test' && choices.size) {
-    app.innerHTML = testPage();
-    setupTest();
+    const questions = chosenQuestions();
+    app.innerHTML = testPage(questions);
+    setupTest(questions);
   } else {
     app.innerHTML = picker();
     setupPicker(document.querySelector('#picker'));
