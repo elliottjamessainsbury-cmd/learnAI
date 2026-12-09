@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" role="img">
+  <rect width="640" height="300" rx="16" fill="#edf4ff"/>
+  <!-- Phone with the guest's message and the draft reply -->
+  <rect x="210" y="24" width="220" height="252" rx="26" fill="#fff" stroke="#c9d6ea" stroke-width="2"/>
+  <rect x="290" y="36" width="60" height="6" rx="3" fill="#dce3ed"/>
+  <rect x="228" y="64" width="150" height="54" rx="14" fill="#e6ecf5"/>
+  <rect x="242" y="78" width="110" height="8" rx="4" fill="#8190a8"/>
+  <rect x="242" y="94" width="76" height="8" rx="4" fill="#8190a8"/>
+  <rect x="262" y="134" width="150" height="72" rx="14" fill="#175bdc"/>
+  <rect x="276" y="148" width="118" height="8" rx="4" fill="#fff" opacity=".9"/>
+  <rect x="276" y="164" width="96" height="8" rx="4" fill="#fff" opacity=".9"/>
+  <rect x="276" y="180" width="108" height="8" rx="4" fill="#ffd36b"/>
+  <rect x="228" y="226" width="184" height="32" rx="16" fill="#f4f6fa" stroke="#dce3ed"/>
+  <!-- Clock: standard check-in time -->
+  <circle cx="110" cy="120" r="50" fill="#fff" stroke="#175bdc" stroke-width="4"/>
+  <path d="M110 86v34l22 14" fill="none" stroke="#142032" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="110" y="200" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="18" font-weight="700" fill="#142032">Check-in 3 pm</text>
+  <!-- Cleaning still to confirm -->
+  <circle cx="530" cy="120" r="50" fill="#fff" stroke="#c9d6ea" stroke-width="4" stroke-dasharray="10 8"/>
+  <text x="530" y="138" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="52" font-weight="750" fill="#1048b6">?</text>
+  <text x="530" y="200" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="18" font-weight="700" fill="#142032">Cleaning time</text>
+  <text x="530" y="222" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="15" fill="#526077">to confirm</text>
+</svg>

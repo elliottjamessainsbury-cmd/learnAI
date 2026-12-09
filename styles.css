@@ -123,6 +123,10 @@ details[open] .disclosure { transform: rotate(225deg); }
 .sample-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .sample-header h3 { margin: 0; }
 .preserve { white-space: pre-line; }
+.lesson-illustration { display: block; width: 100%; height: auto; margin-bottom: 14px; border-radius: 11px; }
+.weak-prompt { margin-bottom: 12px; padding: 12px 14px; border: 1px dashed #b8c4d6; border-radius: 11px; color: var(--muted); }
+.weak-prompt h3 { color: var(--text); }
+.sample + .review { margin-top: 13px; }
 .review:not(form) { margin-top: 13px; }
 .review legend { font-weight: 750; }
 .review fieldset > p { margin: 3px 0 10px; }

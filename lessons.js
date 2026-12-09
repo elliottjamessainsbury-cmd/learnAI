@@ -3,14 +3,16 @@ const lessons = [
     id: 'basics', icon: 'spark',
     title: 'Learn the basics',
     description: 'Write a clear prompt and check the result.',
-    example: 'Give AI the context it needs to help.',
-    lesson: 'Write a prompt with clear instructions',
-    scenario: 'A guest asks for directions to their flat. You have a short set of directions and want to turn them into a friendly message.',
-    facts: ['The entrance is on Mill Lane.', 'The flat is on the second floor.', 'The building has stairs and no lift.'],
-    prompt: 'Write a friendly, two-sentence message explaining how to find the flat. The entrance is on Mill Lane, the flat is on the second floor, and the building has stairs and no lift. Use only these details.',
-    adapt: 'Replace the directions and specify the format you need, such as a short text or a set of numbered steps.',
-    output: 'You’ll find the entrance on Mill Lane. Take the stairs to the second floor, as there’s no lift in the building.',
-    check: 'Does the message preserve the entrance, floor and access details you supplied?'
+    example: 'Turn “Reply to this message” into a clear prompt.',
+    lesson: 'Turn a vague request into a clear prompt',
+    scenario: 'A guest asks what time they can check in. “Reply to this message” gives AI nothing to work with, so it may guess your policy. A clear prompt gives it the task, the facts and the reply you want.',
+    guestMessage: 'Hi, what time can we check in on Saturday?',
+    facts: ['Standard check-in is 3 pm.', 'You text the door code on the morning of arrival.', 'Your messages are friendly and brief.'],
+    weakPrompt: 'Reply to this message.',
+    prompt: 'Write a friendly reply of no more than two sentences to a guest asking what time they can check in on Saturday. Standard check-in is 3 pm, and I text the door code on the morning of arrival. Use only these details.',
+    adapt: 'Replace the guest’s question and your policy with your own, then say how long and how formal the reply should be.',
+    output: 'Hi Alex, check-in on Saturday starts at 3 pm. I’ll text you the door code that morning.',
+    check: 'Does the reply match the check-in time and door-code arrangement you supplied, without adding anything new?'
   },
   {
     id: 'reply', icon: 'message',
@@ -26,6 +28,9 @@ const lessons = [
     check: 'Which sentence should you revise before sending?',
     draft: ['Thanks for reaching out!', 'You’re welcome to check in at noon.', 'Looking forward to hosting you.'],
     unsupported: 1,
+    correctFeedback: 'Noon is still unconfirmed, so the reply shouldn’t promise it.',
+    retryHint: 'Look for the sentence that commits to an arrival time before you’ve checked with the cleaner.',
+    illustration: 'guest-reply.svg',
     revised: 'Thanks for reaching out! Standard check-in is 3 pm, but I’ll check whether cleaning will be finished by noon and get back to you.'
   },
   {
@@ -38,7 +43,7 @@ const lessons = [
     facts: ['Guest email: the guest arrives Friday and asks if the shower will be working.', 'Contractor update: a part is expected Thursday and the repair date is still open.'],
     prompt: 'Summarise these two updates under “What changed”, “Needs a reply” and “Still to confirm”. Guest: I arrive Friday. Will the shower be working? Contractor: The part is expected Thursday. I’ll confirm a repair slot later. Keep uncertain dates and outcomes explicit.',
     adapt: 'Replace the updates with your own messages and change the headings to match the decisions you need to make.',
-    output: 'What changed: The replacement part is expected Thursday.\nNeeds a reply: The guest asked about the shower before arriving Friday.\nStill to confirm: The repair slot and whether the shower will be ready for Friday.',
+    output: 'What changed: The part is expected Thursday.\nNeeds a reply: The guest asked about the shower before arriving Friday.\nStill to confirm: The repair slot and whether the shower will be ready for Friday.',
     check: 'Does the summary distinguish the expected delivery from the unconfirmed repair?'
   },
   {
@@ -96,6 +101,7 @@ const testQuestions = [
       'Write a two-sentence reply. Check-in starts at 3 pm, and I’ll confirm whether noon is available.',
       'Say yes and make it sound friendly.'
     ],
+    lessons: ['basics', 'reply'],
     correct: 1,
     explanation: 'Give AI the task, the facts it can use and the format you want.'
   },
@@ -106,6 +112,7 @@ const testQuestions = [
       'Change the tone to sound more confident.',
       'Say you’ll check availability and get back to the guest.'
     ],
+    lessons: ['reply'],
     correct: 2,
     explanation: 'Keep the early arrival tentative until cleaning is confirmed.'
   },
@@ -116,7 +123,30 @@ const testQuestions = [
       'Book the repair · Contractor · Tomorrow.',
       'Leave the repair out of the checklist.'
     ],
+    lessons: ['checklist'],
     correct: 0,
     explanation: 'Keep the action visible and flag the missing owner and date for follow-up.'
+  },
+  {
+    prompt: 'A contractor says the part arrives Thursday and the repair slot is still open. How should your summary describe the repair?',
+    options: [
+      'The shower will be fixed by Friday.',
+      'The repair slot is still to confirm.',
+      'Leave the repair out until it’s booked.'
+    ],
+    lessons: ['catch-up'],
+    correct: 1,
+    explanation: 'Keep uncertain dates explicit so you don’t pass on a promise nobody has made.'
+  },
+  {
+    prompt: 'You’ve filled in your check-in template for a new booking. What should you do before sending it?',
+    options: [
+      'Send it, because the template worked last time.',
+      'Check each field against this booking.',
+      'Ask AI to fill in any fields you left blank.'
+    ],
+    lessons: ['template'],
+    correct: 1,
+    explanation: 'A template saves time, but the details change with every booking, so verify each field.'
   }
 ];
